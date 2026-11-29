@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+.env
+.env.local
+*.log
+*.docx
+*.pdf
+*.mp4
+~$*
+.idea/
+.vscode/
+Thumbs.db
