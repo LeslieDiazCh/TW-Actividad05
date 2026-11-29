@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import Buscador from './components/Buscador.jsx';
 import Contador from './components/Contador.jsx';
 import DialogoConfirmacion from './components/DialogoConfirmacion.jsx';
@@ -7,11 +7,12 @@ import EstadoCarga from './components/EstadoCarga.jsx';
 import FormularioEstudiante from './components/FormularioEstudiante.jsx';
 import ListaEstudiantes from './components/ListaEstudiantes.jsx';
 import Notificacion from './components/Notificacion.jsx';
+import { ACCIONES, estudiantesReducer } from './reducers/estudiantesReducer.js';
 import { estudiantesApi } from './services/estudiantesApi.js';
-import { coincideConBusqueda, nombreCompleto, ordenarPorApellido } from './utils/texto.js';
+import { coincideConBusqueda, nombreCompleto } from './utils/texto.js';
 
 export default function App() {
-  const [estudiantes, setEstudiantes] = useState([]);
+  const [estudiantes, dispatch] = useReducer(estudiantesReducer, []);
   const [carga, setCarga] = useState({ estado: 'cargando', error: '' });
   const [intentoCarga, setIntentoCarga] = useState(0);
   const [busqueda, setBusqueda] = useState('');
@@ -27,7 +28,7 @@ export default function App() {
     estudiantesApi
       .listar(controlador.signal)
       .then((datos) => {
-        setEstudiantes(ordenarPorApellido(datos));
+        dispatch({ tipo: ACCIONES.CARGAR, estudiantes: datos });
         setCarga({ estado: 'listo', error: '' });
       })
       .catch((error) => {
@@ -52,7 +53,7 @@ export default function App() {
   };
 
   const retirarDeLaLista = (id) => {
-    setEstudiantes((lista) => lista.filter((estudiante) => estudiante.id !== id));
+    dispatch({ tipo: ACCIONES.ELIMINAR, id });
     setEstudianteEnEdicion((actual) => (actual?.id === id ? null : actual));
   };
 
@@ -61,12 +62,12 @@ export default function App() {
     try {
       if (estudianteEnEdicion) {
         const actualizado = await estudiantesApi.actualizar(estudianteEnEdicion.id, datos);
-        setEstudiantes((lista) => ordenarPorApellido(lista.map((e) => (e.id === actualizado.id ? actualizado : e))));
+        dispatch({ tipo: ACCIONES.ACTUALIZAR, estudiante: actualizado });
         setEstudianteEnEdicion(null);
         notificar('exito', `Se actualizaron los datos de ${nombreCompleto(actualizado)}.`);
       } else {
         const registrado = await estudiantesApi.registrar(datos);
-        setEstudiantes((lista) => ordenarPorApellido([...lista, registrado]));
+        dispatch({ tipo: ACCIONES.AGREGAR, estudiante: registrado });
         setVersionFormulario((version) => version + 1);
         notificar('exito', `Se registró a ${nombreCompleto(registrado)} correctamente.`);
       }
